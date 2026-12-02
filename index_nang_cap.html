@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Checklist Quản Lý Ngày</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+    }
+
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 18px 16px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .date-text {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .progress-wrap {
+      margin-top: 12px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.25s ease;
+    }
+
+    .controls {
+      padding: 12px 14px 4px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-alarm {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      min-width: 180px;
+    }
+
+    .btn-alarm.active {
+      background: var(--success);
+    }
+
+    .btn-test {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-reset {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .container {
+      padding: 10px 14px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .tabbar { display:flex; gap:8px; padding:12px 14px 0; max-width:980px; margin:0 auto; }
+    .tab-btn { flex:1; background:#e2e8f0; color:#334155; padding:12px 10px; border-radius:10px 10px 0 0; }
+    .tab-btn.active { background:#fff; color:#1d4ed8; box-shadow:inset 0 3px #2563eb; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+    .employee-intro,.links-panel { background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px; margin:10px 0 14px; }
+    .employee-top { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .field-label { display:block; font-size:12px; color:var(--muted); font-weight:700; margin-bottom:5px; }
+    .field-input,.task-note-input { width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font:inherit; font-size:14px; background:#fff; color:var(--text); }
+    .employee-table-wrap { overflow-x:auto; background:#fff; border:1px solid var(--border); border-radius:14px; }
+    .employee-table { width:100%; border-collapse:collapse; min-width:720px; }
+    .employee-table th,.employee-table td { padding:11px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; vertical-align:middle; }
+    .employee-table th { background:#f8fafc; color:#475569; white-space:nowrap; }
+    .employee-table tr:last-child td { border-bottom:0; }
+    .employee-table .time-cell { color:#1d4ed8; font-weight:700; white-space:nowrap; }
+    .employee-table input[type=checkbox] { width:20px; height:20px; accent-color:#16a34a; display:block; margin:auto; }
+    .employee-progress { font-size:13px; color:#475569; margin:10px 2px; }
+    .link-list { display:grid; gap:10px; }
+    .link-card { border:1px solid var(--border); border-radius:10px; padding:13px; background:#f8fafc; }
+    .link-card a { color:#2563eb; font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
+    .link-card p { margin:5px 0 0; color:#64748b; font-size:12px; }
+    .muted-hint { color:#64748b; font-size:13px; line-height:1.5; }
+    @media(max-width:560px) { .tabbar { padding-left:10px; padding-right:10px; } .tab-btn { font-size:12px; padding:11px 5px; } .employee-top { grid-template-columns:1fr; } }
+
+    .group {
+      background: var(--card);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .group-header {
+      background: #f8fafc;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .time-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .group-status {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 7px;
+      border: 2px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      background: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .task-item.done .checkbox {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .checkbox svg {
+      width: 15px;
+      height: 15px;
+      stroke: #fff;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+    }
+
+    .task-item.done .checkbox svg {
+      opacity: 1;
+    }
+
+    .task-content {
+      flex: 1;
+    }
+
+    .task-title {
+      font-size: 15px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-note {
+      font-size: 12.5px;
+      color: var(--warning);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* Banner nhắc nhở nổi trong trang */
+    .alert-banner {
+      position: fixed;
+      top: 14px;
+      left: 12px;
+      right: 12px;
+      max-width: 616px;
+      margin: 0 auto;
+      background: #dc2626;
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(220, 38, 38, 0.35);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: slideDown 0.25s ease;
+    }
+
+    .alert-banner.show {
+      display: flex;
+    }
+
+    .alert-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 2px;
+    }
+
+    .alert-desc {
+      font-size: 13px;
+      opacity: 0.95;
+    }
+
+    .alert-close {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="alertBanner" class="alert-banner">
+    <div>
+      <div id="alertTitle" class="alert-title">Đến giờ làm việc!</div>
+      <div id="alertDesc" class="alert-desc">Kiểm tra các đầu việc trong khung giờ này.</div>
+    </div>
+    <button class="alert-close" onclick="dismissAlert()">Đã rõ</button>
+  </div>
+
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Checklist Quản Lý Ngày</h1>
+        <div id="todayLabel" class="date-text"></div>
+      </div>
+      <div id="clockLabel" style="font-weight:700; font-size:16px; color:#38bdf8;">00:00</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>Tiến độ hoàn thành</span>
+        <span id="progressText">0/10 (0%)</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Các mục công việc">
+    <button class="tab-btn active" data-tab="managerPanel" onclick="switchTab('managerPanel', this)">Quản lý ngày</button>
+    <button class="tab-btn" data-tab="employeePanel" onclick="switchTab('employeePanel', this)">Công việc nhân viên</button>
+    <button class="tab-btn" data-tab="linksPanel" onclick="switchTab('linksPanel', this)">Hướng dẫn & liên kết</button>
+  </nav>
+
+  <div class="container">
+    <section id="managerPanel" class="tab-panel active">
+    <div class="controls">
+      <button id="alarmBtn" class="btn-alarm" onclick="enableReminders()">🔔 Bật nhắc nhở & Chuông</button>
+      <button class="btn-test" onclick="testBell()">🔊 Thử chuông</button>
+      <button class="btn-reset" onclick="resetToday()">↺ Làm mới</button>
+    </div>
+
+    <div id="checklistRoot" style="margin-top: 10px;"></div>
+    </section>
+
+    <section id="employeePanel" class="tab-panel">
+      <div class="employee-intro">
+        <h2 style="font-size:18px;margin:0 0 6px;">Bảng theo dõi công việc hằng ngày</h2>
+        <p class="muted-hint" style="margin:0 0 14px;">Nhân viên nhập tên tại từng đầu việc, đánh dấu khi hoàn thành và ghi chú nếu cần. Dữ liệu được lưu trên trình duyệt của thiết bị này theo từng ngày.</p>
+        <div class="employee-top">
+          <label><span class="field-label">Ngày làm việc</span><input id="employeeDate" class="field-input" type="date"></label>
+          <label><span class="field-label">Tên nhân viên (mặc định)</span><input id="employeeDefaultName" class="field-input" type="text" placeholder="Nhập tên nhân viên"></label>
+        </div>
+        <div class="employee-progress" id="employeeProgress">0/10 đầu việc hoàn thành (0%)</div>
+      </div>
+      <div class="employee-table-wrap">
+        <table class="employee-table">
+          <thead><tr><th>Thời gian</th><th>Đầu mục công việc</th><th style="min-width:145px;">Người thực hiện</th><th style="text-align:center;">Hoàn thành</th><th style="min-width:180px;">Ghi chú</th></tr></thead>
+          <tbody id="employeeTaskRows"></tbody>
+        </table>
+      </div>
+      <div class="controls" style="padding-left:0;">
+        <button class="btn-reset" onclick="resetEmployeeDay()">↺ Làm mới bảng nhân viên ngày này</button>
+      </div>
+    </section>
+
+    <section id="linksPanel" class="tab-panel">
+      <div class="links-panel">
+        <h2 style="font-size:18px;margin:0 0 6px;">Hướng dẫn & liên kết công việc</h2>
+        <p class="muted-hint">Khu vực này dùng để tập hợp link hướng dẫn thao tác và link biểu mẫu/điền công việc. Các liên kết đang để chờ — bạn gửi link sau, tôi sẽ cập nhật vào đây.</p>
+        <div class="link-list">
+          <div class="link-card"><strong>📘 Link hướng dẫn công việc</strong><p>Chưa có liên kết — sẽ bổ sung khi bạn gửi.</p></div>
+          <div class="link-card"><strong>📝 Link điền / báo cáo công việc</strong><p>Chưa có liên kết — sẽ bổ sung khi bạn gửi.</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TASKS_DATA = [
+      {
+        slot: "7h45",
+        hour: 7,
+        minute: 45,
+        items: [
+          { id: "t1", title: "Chấm công" },
+          { id: "t2", title: "Báo cáo ngày" }
+        ]
+      },
+      {
+        slot: "8h",
+        hour: 8,
+        minute: 0,
+        items: [
+          { id: "t3", title: "Gửi ảnh check-in cửa hàng + báo cáo lên chat Harawork" }
+        ]
+      },
+      {
+        slot: "8h – 8h30",
+        hour: 8,
+        minute: 0,
+        items: [
+          { id: "t4", title: "Đổ số bán hàng" },
+          { id: "t5", title: "Đổ số khách hàng 7 ngày" },
+          { id: "t6", title: "Nhập lượt khách + SĐT gọi đến" }
+        ]
+      },
+      {
+        slot: "9h – 10h",
+        hour: 9,
+        minute: 0,
+        items: [
+          { id: "t7", title: "Chấm điểm cửa hàng" }
+        ]
+      },
+      {
+        slot: "10h30 – 11h30",
+        hour: 10,
+        minute: 30,
+        items: [
+          { id: "t8", title: "Đăng bài Facebook - upload link bài viết" },
+          { id: "t9", title: "Triển khai nhân viên gọi điện chăm sóc khách mua hàng 7 ngày trước", note: "Note lại lượt khách chưa gọi được" }
+        ]
+      },
+      {
+        slot: "15h",
+        hour: 15,
+        minute: 0,
+        items: [
+          { id: "t10", title: "Báo cáo ca" }
+        ]
+      }
+    ];
+
+    let audioCtx = null;
+    let alarmEnabled = false;
+    let notifiedSlots = {};
+
+    function getTodayKey() {
+      const now = new Date();
+      return `checklist_state_${now.getFullYear()}_${now.getMonth() + 1}_${now.getDate()}`;
+    }
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(getTodayKey())) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(getTodayKey(), JSON.stringify(state));
+    }
+
+    function toggleTask(id) {
+      const state = loadState();
+      state[id] = !state[id];
+      saveState(state);
+      render();
+    }
+
+    function resetToday() {
+      if (confirm("Đặt lại toàn bộ checklist hôm nay về chưa hoàn thành?")) {
+        localStorage.removeItem(getTodayKey());
+        notifiedSlots = {};
+        render();
+      }
+    }
+
+    function switchTab(panelId, button) {
+      document.querySelectorAll(".tab-panel").forEach(panel => panel.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(tab => tab.classList.remove("active"));
+      document.getElementById(panelId).classList.add("active");
+      button.classList.add("active");
+      if (panelId === "employeePanel") renderEmployeeTasks();
+    }
+
+    function employeeDateKey() {
+      const date = document.getElementById("employeeDate").value || new Date().toISOString().slice(0,10);
+      return "employee_tasks_" + date;
+    }
+    function loadEmployeeState() {
+      try { return JSON.parse(localStorage.getItem(employeeDateKey())) || {}; }
+      catch (e) { return {}; }
+    }
+    function saveEmployeeState(state) {
+      localStorage.setItem(employeeDateKey(), JSON.stringify(state));
+    }
+    function allEmployeeTasks() {
+      return TASKS_DATA.flatMap(group => group.items.map(item => ({
+        id: item.id, time: group.slot, title: item.title, note: item.note || ""
+      })));
+    }
+    function updateEmployeeField(id, field, value) {
+      const state = loadEmployeeState();
+      state[id] = state[id] || {};
+      state[id][field] = value;
+      saveEmployeeState(state);
+      if (field === "done") renderEmployeeTasks();
+      else updateEmployeeProgress();
+    }
+    function updateEmployeeProgress() {
+      const tasks = allEmployeeTasks();
+      const state = loadEmployeeState();
+      const done = tasks.filter(task => state[task.id] && state[task.id].done).length;
+      const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+      document.getElementById("employeeProgress").textContent = `${done}/${tasks.length} đầu việc hoàn thành (${pct}%)`;
+    }
+    function renderEmployeeTasks() {
+      const body = document.getElementById("employeeTaskRows");
+      if (!body) return;
+      const state = loadEmployeeState();
+      const defaultName = document.getElementById("employeeDefaultName").value || "";
+      body.innerHTML = "";
+      allEmployeeTasks().forEach(task => {
+        const itemState = state[task.id] || {};
+        const row = document.createElement("tr");
+        const time = document.createElement("td"); time.className = "time-cell"; time.textContent = task.time;
+        const title = document.createElement("td"); title.textContent = task.title;
+        const nameCell = document.createElement("td");
+        const name = document.createElement("input"); name.className = "field-input"; name.type = "text";
+        name.placeholder = "Tên nhân viên"; name.value = itemState.name || defaultName;
+        name.addEventListener("change", () => updateEmployeeField(task.id, "name", name.value));
+        nameCell.appendChild(name);
+        const doneCell = document.createElement("td");
+        const done = document.createElement("input"); done.type = "checkbox"; done.checked = !!itemState.done;
+        done.setAttribute("aria-label", "Đánh dấu hoàn thành: " + task.title);
+        done.addEventListener("change", () => updateEmployeeField(task.id, "done", done.checked));
+        doneCell.appendChild(done);
+        const noteCell = document.createElement("td");
+        const note = document.createElement("input"); note.className = "task-note-input"; note.type = "text";
+        note.placeholder = "Nhập ghi chú..."; note.value = itemState.note || "";
+        note.addEventListener("change", () => updateEmployeeField(task.id, "note", note.value));
+        noteCell.appendChild(note);
+        row.append(time, title, nameCell, doneCell, noteCell);
+        body.appendChild(row);
+      });
+      updateEmployeeProgress();
+    }
+    function resetEmployeeDay() {
+      if (confirm("Xóa tên, trạng thái hoàn thành và ghi chú của bảng nhân viên ngày này?")) {
+        localStorage.removeItem(employeeDateKey());
+        renderEmployeeTasks();
+      }
+    }
+
+    function render() {
+      const state = loadState();
+      const root = document.getElementById("checklistRoot");
+      root.innerHTML = "";
+
+      let total = 0;
+      let doneCount = 0;
+
+      TASKS_DATA.forEach(group => {
+        const groupDone = group.items.filter(i => state[i.id]).length;
+        total += group.items.length;
+        doneCount += groupDone;
+
+        const groupEl = document.createElement("div");
+        groupEl.className = "group";
+
+        const headerEl = document.createElement("div");
+        headerEl.className = "group-header";
+        headerEl.innerHTML = `
+          <span class="time-badge">⏰ ${group.slot}</span>
+          <span class="group-status">${groupDone}/${group.items.length} xong</span>
+        `;
+        groupEl.appendChild(headerEl);
+
+        group.items.forEach(item => {
+          const isDone = !!state[item.id];
+          const itemEl = document.createElement("div");
+          itemEl.className = "task-item" + (isDone ? " done" : "");
+          itemEl.onclick = () => toggleTask(item.id);
+
+          itemEl.innerHTML = `
+            <div class="checkbox">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <div class="task-content">
+              <div class="task-title">${item.title}</div>
+              ${item.note ? `<div class="task-note">📌 ${item.note}</div>` : ""}
+            </div>
+          `;
+          groupEl.appendChild(itemEl);
+        });
+
+        root.appendChild(groupEl);
+      });
+
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+      document.getElementById("progressText").textContent = `${doneCount}/${total} (${pct}%)`;
+      document.getElementById("progressFill").style.width = pct + "%";
+    }
+
+    // Phát âm thanh chuông báo qua Web Audio API
+    function playBellSound() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const notes = [880, 1108.73, 1318.51, 1760]; // A5, C#6, E6, A6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.7);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function testBell() {
+      playBellSound();
+      showAlert("Thử chuông nhắc nhở", "Âm thanh và thông báo nổi hoạt động bình thường!");
+    }
+
+    async function enableReminders() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      if ("Notification" in window && Notification.permission !== "granted") {
+        try {
+          await Notification.requestPermission();
+        } catch (e) {}
+      }
+
+      alarmEnabled = true;
+      const btn = document.getElementById("alarmBtn");
+      btn.classList.add("active");
+      btn.textContent = "✅ Đang bật nhắc nhở & Chuông";
+      playBellSound();
+    }
+
+    function showAlert(title, desc) {
+      document.getElementById("alertTitle").textContent = title;
+      document.getElementById("alertDesc").textContent = desc;
+      document.getElementById("alertBanner").classList.add("show");
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body: desc });
+        } catch (e) {}
+      }
+    }
+
+    function dismissAlert() {
+      document.getElementById("alertBanner").classList.remove("show");
+    }
+
+    function updateClockAndCheck() {
+      const now = new Date();
+      const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      document.getElementById("todayLabel").textContent = `${days[now.getDay()]}, ${dd}/${mm}/${yyyy}`;
+
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clockLabel").textContent = `${hh}:${min}`;
+
+      if (!alarmEnabled) return;
+
+      const state = loadState();
+      const curH = now.getHours();
+      const curM = now.getMinutes();
+
+      TASKS_DATA.forEach(group => {
+        const key = `${group.hour}:${group.minute}`;
+        if (curH === group.hour && curM === group.minute && !notifiedSlots[key]) {
+          const pending = group.items.filter(i => !state[i.id]);
+          if (pending.length > 0) {
+            notifiedSlots[key] = true;
+            playBellSound();
+            const names = pending.map(p => p.title).join(", ");
+            showAlert(`⏰ Đến giờ ${group.slot}`, names);
+          }
+        }
+      });
+    }
+
+    document.getElementById("employeeDate").value = new Date().toISOString().slice(0,10);
+    document.getElementById("employeeDate").addEventListener("change", renderEmployeeTasks);
+    document.getElementById("employeeDefaultName").addEventListener("change", renderEmployeeTasks);
+    render();
+    renderEmployeeTasks();
+    updateClockAndCheck();
+    setInterval(updateClockAndCheck, 5000);
+  </script>
+</body>
+</html>

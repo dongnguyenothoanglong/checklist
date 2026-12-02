@@ -370,7 +370,15 @@
           <label><span class="field-label">Ngày làm việc</span><input id="employeeDate" class="field-input" type="date"></label>
           <label><span class="field-label">Tên nhân viên (mặc định)</span><input id="employeeDefaultName" class="field-input" type="text" placeholder="Nhập tên nhân viên"></label>
         </div>
-        <div class="employee-progress" id="employeeProgress">0/10 đầu việc hoàn thành (0%)</div>
+        <div class="employee-progress" id="employeeProgress">0/6 đầu việc hoàn thành (0%)</div>
+        <div class="sync-config" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
+          <strong>☁️ Đồng bộ dữ liệu lên Google Sheets</strong>
+          <p class="muted-hint" style="margin:5px 0 8px;">Quản lý nhập URL Web App sau khi triển khai Apps Script. Mỗi lần nhân viên thay đổi tên, tích hoàn thành hoặc ghi chú, dữ liệu sẽ được gửi lên bảng tổng hợp.</p>
+          <label style="display:block;margin-bottom:8px;"><span class="field-label">URL Web App Google Apps Script</span><input id="googleScriptUrl" class="field-input" type="url" placeholder="Dán URL có dạng https://script.google.com/macros/s/.../exec"></label>
+          <label style="display:block;margin-bottom:8px;"><span class="field-label">Link Google Sheets tổng hợp</span><input id="googleSheetUrl" class="field-input" type="url" placeholder="Dán link Google Sheets sau khi tạo"></label>
+          <button class="btn-primary" type="button" onclick="saveGoogleSyncConfig()">Lưu cấu hình đồng bộ</button>
+          <span id="googleSyncStatus" class="muted-hint" style="display:block;margin-top:7px;">Chưa cấu hình đồng bộ Google Sheets.</span>
+        </div>
       </div>
       <div class="employee-table-wrap">
         <table class="employee-table">
@@ -386,10 +394,43 @@
     <section id="linksPanel" class="tab-panel">
       <div class="links-panel">
         <h2 style="font-size:18px;margin:0 0 6px;">Hướng dẫn & liên kết công việc</h2>
-        <p class="muted-hint">Khu vực này dùng để tập hợp link hướng dẫn thao tác và link biểu mẫu/điền công việc. Các liên kết đang để chờ — bạn gửi link sau, tôi sẽ cập nhật vào đây.</p>
+        <p class="muted-hint">Chọn liên kết để mở bảng công việc trực tuyến hoặc xem/tải tài liệu hướng dẫn. Các tài liệu đi kèm cần được giữ cùng thư mục với file HTML sau khi giải nén.</p>
         <div class="link-list">
-          <div class="link-card"><strong>📘 Link hướng dẫn công việc</strong><p>Chưa có liên kết — sẽ bổ sung khi bạn gửi.</p></div>
-          <div class="link-card"><strong>📝 Link điền / báo cáo công việc</strong><p>Chưa có liên kết — sẽ bổ sung khi bạn gửi.</p></div>
+          <div class="link-card">
+            <strong>📊 Theo dõi bài đăng Facebook</strong>
+            <p>Bảng theo dõi link bài viết Facebook sau khi nhân viên đăng lúc 11h30.</p>
+            <a href="https://docs.google.com/spreadsheets/d/1cFFiPXQMqBH6y5NZtEDVcSQpSw3jIgzBhJa6NBHoBKU/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Mở bảng Theo dõi bài đăng ↗</a>
+          </div>
+          <div class="link-card">
+            <strong>📝 Bảng công việc / theo dõi nội bộ</strong>
+            <p>Bảng tính nội bộ do quản lý cung cấp.</p>
+            <a href="https://docs.google.com/spreadsheets/d/1UwCNpygILBXX0XRHLTJwk7E8gxfJL3kGwO4a3pkvDtU/edit?gid=630006578#gid=630006578" target="_blank" rel="noopener noreferrer">Mở bảng công việc nội bộ ↗</a>
+          </div>
+          <div class="link-card">
+            <strong>☁️ Tổng hợp công việc nhân viên (Google Sheets mới)</strong>
+            <p>Nơi lưu tự động ngày làm việc, khung giờ, đầu việc, tên nhân viên, trạng thái và ghi chú. Quản lý dán link bảng tính vào phần cấu hình ở tab Công việc nhân viên.</p>
+            <a id="employeeSummarySheetLink" href="#" target="_blank" rel="noopener noreferrer" style="pointer-events:none;opacity:.55;">Chưa thiết lập link bảng tổng hợp</a>
+          </div>
+          <div class="link-card">
+            <strong>📘 Hướng dẫn quản trị Fanpage + TikTok</strong>
+            <p>Tài liệu trình chiếu hướng dẫn quản trị kênh chi nhánh.</p>
+            <a href="Hướng dẫn quản trị fanpage + tiktok.pptx" target="_blank" rel="noopener">Mở tài liệu PowerPoint ↗</a>
+          </div>
+          <div class="link-card">
+            <strong>📄 Chân trang mẫu Fanpage & TikTok</strong>
+            <p>Mẫu footer, hashtag và checklist trước khi đăng bài.</p>
+            <a href="chan-trang-mau-fanpage-tiktok.docx" target="_blank" rel="noopener">Mở tài liệu Word ↗</a>
+          </div>
+          <div class="link-card">
+            <strong>📋 100 câu hỏi khách hàng — TikTok</strong>
+            <p>Bảng chọn câu hỏi để quay video, hướng dẫn quay và cột dán link video đã đăng.</p>
+            <a href="100 câu hỏi khách hàng - tiktok.xlsx" target="_blank" rel="noopener">Mở bảng Excel ↗</a>
+          </div>
+          <div class="link-card">
+            <strong>✍️ Công cụ / mẫu Facebook Caption Hoàng Long</strong>
+            <p>Tệp hướng dẫn mẫu caption được cung cấp kèm theo.</p>
+            <a href="facebook-caption-hoanglong.skill" target="_blank" rel="noopener">Mở / tải tệp hướng dẫn ↗</a>
+          </div>
         </div>
       </div>
     </section>
@@ -495,6 +536,82 @@
       if (panelId === "employeePanel") renderEmployeeTasks();
     }
 
+    const GOOGLE_SCRIPT_URL_KEY = "employee_google_script_url";
+    const GOOGLE_SHEET_URL_KEY = "employee_google_sheet_url";
+
+    function loadGoogleSyncConfig() {
+      const endpoint = localStorage.getItem(GOOGLE_SCRIPT_URL_KEY) || "";
+      const sheetUrl = localStorage.getItem(GOOGLE_SHEET_URL_KEY) || "";
+      const endpointInput = document.getElementById("googleScriptUrl");
+      const sheetInput = document.getElementById("googleSheetUrl");
+      if (endpointInput) endpointInput.value = endpoint;
+      if (sheetInput) sheetInput.value = sheetUrl;
+      const link = document.getElementById("employeeSummarySheetLink");
+      if (link) {
+        if (sheetUrl) {
+          link.href = sheetUrl;
+          link.textContent = "Mở bảng Tổng hợp công việc nhân viên ↗";
+          link.style.pointerEvents = "auto";
+          link.style.opacity = "1";
+        } else {
+          link.href = "#";
+          link.textContent = "Chưa thiết lập link bảng tổng hợp";
+          link.style.pointerEvents = "none";
+          link.style.opacity = ".55";
+        }
+      }
+      const status = document.getElementById("googleSyncStatus");
+      if (status) status.textContent = endpoint ? "Đã lưu URL đồng bộ. Các cập nhật mới sẽ được gửi lên Google Sheets." : "Chưa cấu hình đồng bộ Google Sheets.";
+    }
+
+    function saveGoogleSyncConfig() {
+      const endpoint = (document.getElementById("googleScriptUrl").value || "").trim();
+      const sheetUrl = (document.getElementById("googleSheetUrl").value || "").trim();
+      if (endpoint && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(endpoint)) {
+        alert("URL Web App chưa đúng định dạng. Hãy dùng đường dẫn kết thúc bằng /exec.");
+        return;
+      }
+      if (sheetUrl && !/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(sheetUrl)) {
+        alert("Link Google Sheets chưa đúng định dạng.");
+        return;
+      }
+      localStorage.setItem(GOOGLE_SCRIPT_URL_KEY, endpoint);
+      localStorage.setItem(GOOGLE_SHEET_URL_KEY, sheetUrl);
+      loadGoogleSyncConfig();
+      alert("Đã lưu cấu hình đồng bộ trên trình duyệt này.");
+    }
+
+    function syncEmployeeRecord(task, itemState) {
+      const endpoint = localStorage.getItem(GOOGLE_SCRIPT_URL_KEY) || "";
+      const status = document.getElementById("googleSyncStatus");
+      if (!endpoint) {
+        if (status) status.textContent = "Đã lưu trên máy này; chưa gửi lên Google Sheets vì chưa cấu hình URL Web App.";
+        return;
+      }
+      const payload = {
+        date: document.getElementById("employeeDate").value || new Date().toISOString().slice(0,10),
+        time: task.time,
+        taskId: task.id,
+        task: task.title,
+        employee: itemState.name || document.getElementById("employeeDefaultName").value || "",
+        done: !!itemState.done,
+        note: itemState.note || "",
+        updatedAt: new Date().toISOString(),
+        source: "Checklist nhân viên Hoàng Long"
+      };
+      if (status) status.textContent = "Đang gửi cập nhật lên Google Sheets...";
+      fetch(endpoint, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        if (status) status.textContent = "Đã gửi cập nhật. Nếu cần kiểm tra, mở bảng Tổng hợp công việc nhân viên.";
+      }).catch(() => {
+        if (status) status.textContent = "Chưa gửi được dữ liệu. Kiểm tra kết nối mạng và URL Web App.";
+      });
+    }
+
     function employeeDateKey() {
       const date = document.getElementById("employeeDate").value || new Date().toISOString().slice(0,10);
       return "employee_tasks_" + date;
@@ -506,16 +623,25 @@
     function saveEmployeeState(state) {
       localStorage.setItem(employeeDateKey(), JSON.stringify(state));
     }
+    const EMPLOYEE_TASKS = [
+      { id: "emp_checkin", time: "8h – 8h30", title: "Chụp ảnh check-in sáng; kiểm tra Fanpage / TikTok có tin nhắn và bình luận" },
+      { id: "emp_calls_morning", time: "10h30 – 11h30", title: "Gọi điện khách hàng đã mua 7 ngày trước" },
+      { id: "emp_facebook_post", time: "11h30", title: "Đăng bài Facebook + upload link bài viết vào link Theo dõi bài đăng" },
+      { id: "emp_video_edit", time: "Buổi chiều", title: "Quay video TikTok + ghép video cơ bản" },
+      { id: "emp_tiktok_upload", time: "19h – 21h", title: "Up video TikTok kèm caption" },
+      { id: "emp_calls_followup", time: "20h – 21h", title: "Gọi điện cho khách hàng ca sáng chưa gọi được" }
+    ];
+
     function allEmployeeTasks() {
-      return TASKS_DATA.flatMap(group => group.items.map(item => ({
-        id: item.id, time: group.slot, title: item.title, note: item.note || ""
-      })));
+      return EMPLOYEE_TASKS;
     }
     function updateEmployeeField(id, field, value) {
       const state = loadEmployeeState();
       state[id] = state[id] || {};
       state[id][field] = value;
       saveEmployeeState(state);
+      const task = EMPLOYEE_TASKS.find(item => item.id === id);
+      if (task) syncEmployeeRecord(task, state[id]);
       if (field === "done") renderEmployeeTasks();
       else updateEmployeeProgress();
     }
@@ -722,6 +848,7 @@
     }
 
     document.getElementById("employeeDate").value = new Date().toISOString().slice(0,10);
+    loadGoogleSyncConfig();
     document.getElementById("employeeDate").addEventListener("change", renderEmployeeTasks);
     document.getElementById("employeeDefaultName").addEventListener("change", renderEmployeeTasks);
     render();

@@ -162,6 +162,14 @@
     .link-card a { color:#2563eb; font-weight:600; text-decoration:none; overflow-wrap:anywhere; }
     .link-card p { margin:5px 0 0; color:#64748b; font-size:12px; }
     .muted-hint { color:#64748b; font-size:13px; line-height:1.5; }
+    .live-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#94a3b8; margin-right:6px; }
+    .live-dot.on { background:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,.2); }
+    .stat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+    .stat-card { border:1px solid var(--border); border-radius:10px; padding:11px; background:#f8fafc; }
+    .stat-card b { display:block; font-size:20px; color:#1d4ed8; }
+    .stat-card span { font-size:12px; color:var(--muted); }
+    .badge-done { background:#dcfce7; color:#166534; padding:3px 9px; border-radius:999px; font-weight:700; font-size:12px; white-space:nowrap; }
+    .badge-undone { background:#fef3c7; color:#92400e; padding:3px 9px; border-radius:999px; font-weight:700; font-size:12px; white-space:nowrap; }
     @media(max-width:560px) { .tabbar { padding-left:10px; padding-right:10px; } .tab-btn { font-size:12px; padding:11px 5px; } .employee-top { grid-template-columns:1fr; } }
 
     .group {
@@ -348,6 +356,7 @@
   <nav class="tabbar" aria-label="Các mục công việc">
     <button class="tab-btn active" data-tab="managerPanel" onclick="switchTab('managerPanel', this)">Quản lý ngày</button>
     <button class="tab-btn" data-tab="employeePanel" onclick="switchTab('employeePanel', this)">Công việc nhân viên</button>
+    <button class="tab-btn" data-tab="dataPanel" onclick="switchTab('dataPanel', this)">Data</button>
     <button class="tab-btn" data-tab="linksPanel" onclick="switchTab('linksPanel', this)">Hướng dẫn & liên kết</button>
   </nav>
 
@@ -365,20 +374,13 @@
     <section id="employeePanel" class="tab-panel">
       <div class="employee-intro">
         <h2 style="font-size:18px;margin:0 0 6px;">Bảng theo dõi công việc hằng ngày</h2>
-        <p class="muted-hint" style="margin:0 0 14px;">Nhân viên nhập tên tại từng đầu việc, đánh dấu khi hoàn thành và ghi chú nếu cần. Dữ liệu được lưu trên trình duyệt của thiết bị này theo từng ngày.</p>
+        <p class="muted-hint" style="margin:0 0 14px;">Nhân viên nhập tên tại từng đầu việc, đánh dấu khi hoàn thành và ghi chú nếu cần. Mỗi thay đổi được lưu ngay vào tab Data và quản lý xem được tức thời.</p>
         <div class="employee-top">
           <label><span class="field-label">Ngày làm việc</span><input id="employeeDate" class="field-input" type="date"></label>
           <label><span class="field-label">Tên nhân viên (mặc định)</span><input id="employeeDefaultName" class="field-input" type="text" placeholder="Nhập tên nhân viên"></label>
         </div>
         <div class="employee-progress" id="employeeProgress">0/6 đầu việc hoàn thành (0%)</div>
-        <div class="sync-config" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
-          <strong>☁️ Đồng bộ dữ liệu lên Google Sheets</strong>
-          <p class="muted-hint" style="margin:5px 0 8px;">Quản lý nhập URL Web App sau khi triển khai Apps Script. Mỗi lần nhân viên thay đổi tên, tích hoàn thành hoặc ghi chú, dữ liệu sẽ được gửi lên bảng tổng hợp.</p>
-          <label style="display:block;margin-bottom:8px;"><span class="field-label">URL Web App Google Apps Script</span><input id="googleScriptUrl" class="field-input" type="url" placeholder="Dán URL có dạng https://script.google.com/macros/s/.../exec"></label>
-          <label style="display:block;margin-bottom:8px;"><span class="field-label">Link Google Sheets tổng hợp</span><input id="googleSheetUrl" class="field-input" type="url" placeholder="Dán link Google Sheets sau khi tạo"></label>
-          <button class="btn-primary" type="button" onclick="saveGoogleSyncConfig()">Lưu cấu hình đồng bộ</button>
-          <span id="googleSyncStatus" class="muted-hint" style="display:block;margin-top:7px;">Chưa cấu hình đồng bộ Google Sheets.</span>
-        </div>
+        <div id="rtStatus" class="muted-hint" style="margin-top:10px;"><span class="live-dot"></span>Đang kết nối dữ liệu thời gian thực...</div>
       </div>
       <div class="employee-table-wrap">
         <table class="employee-table">
@@ -391,45 +393,54 @@
       </div>
     </section>
 
+    <section id="dataPanel" class="tab-panel">
+      <div class="links-panel">
+        <h2 style="font-size:18px;margin:0 0 6px;">Data công việc nhân viên</h2>
+        <p class="muted-hint" style="margin:0 0 12px;"><span id="dataLive" class="live-dot"></span><span id="dataLiveText">Đang kết nối...</span></p>
+        <div class="employee-top">
+          <label><span class="field-label">Ngày</span><input id="dataDate" class="field-input" type="date"></label>
+          <label><span class="field-label">Nhân viên</span><select id="dataEmp" class="field-input"><option value="">Tất cả</option></select></label>
+        </div>
+        <label style="display:block;margin-bottom:6px;"><input id="dataAllDays" type="checkbox"> Xem tất cả các ngày</label>
+        <div id="dataStats" class="stat-grid"></div>
+      </div>
+      <div class="employee-table-wrap">
+        <table class="employee-table">
+          <thead><tr><th>Cập nhật</th><th>Ngày</th><th>Đầu việc</th><th>Nhân viên</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+          <tbody id="dataRows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="linksPanel" class="tab-panel">
       <div class="links-panel">
         <h2 style="font-size:18px;margin:0 0 6px;">Hướng dẫn & liên kết công việc</h2>
-        <p class="muted-hint">Chọn liên kết để mở bảng công việc trực tuyến hoặc xem/tải tài liệu hướng dẫn. Các tài liệu đi kèm cần được giữ cùng thư mục với file HTML sau khi giải nén.</p>
+        <p class="muted-hint">Chọn liên kết để mở tài liệu hoặc bảng làm việc tương ứng.</p>
         <div class="link-list">
           <div class="link-card">
-            <strong>📊 Theo dõi bài đăng Facebook</strong>
-            <p>Bảng theo dõi link bài viết Facebook sau khi nhân viên đăng lúc 11h30.</p>
-            <a href="https://docs.google.com/spreadsheets/d/1cFFiPXQMqBH6y5NZtEDVcSQpSw3jIgzBhJa6NBHoBKU/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Mở bảng Theo dõi bài đăng ↗</a>
+            <strong>📞 Kịch bản sau bán (gọi khách)</strong>
+            <p>Kịch bản gọi điện chăm sóc khách hàng sau khi mua.</p>
+            <a href="https://docs.google.com/spreadsheets/d/1UwCNpygILBXX0XRHLTJwk7E8gxfJL3kGwO4a3pkvDtU/edit?gid=284581159#gid=284581159" target="_blank" rel="noopener noreferrer">Mở bảng kịch bản ↗</a>
           </div>
           <div class="link-card">
-            <strong>📝 Bảng công việc / theo dõi nội bộ</strong>
-            <p>Bảng tính nội bộ do quản lý cung cấp.</p>
-            <a href="https://docs.google.com/spreadsheets/d/1UwCNpygILBXX0XRHLTJwk7E8gxfJL3kGwO4a3pkvDtU/edit?gid=630006578#gid=630006578" target="_blank" rel="noopener noreferrer">Mở bảng công việc nội bộ ↗</a>
+            <strong>📊 Note bài đăng Facebook / TikTok</strong>
+            <p>Bảng note và theo dõi bài đăng Facebook, TikTok.</p>
+            <a href="https://docs.google.com/spreadsheets/d/1cFFiPXQMqBH6y5NZtEDVcSQpSw3jIgzBhJa6NBHoBKU/edit?gid=760582417#gid=760582417" target="_blank" rel="noopener noreferrer">Mở bảng note bài đăng ↗</a>
           </div>
           <div class="link-card">
-            <strong>☁️ Tổng hợp công việc nhân viên (Google Sheets mới)</strong>
-            <p>Nơi lưu tự động ngày làm việc, khung giờ, đầu việc, tên nhân viên, trạng thái và ghi chú. Quản lý dán link bảng tính vào phần cấu hình ở tab Công việc nhân viên.</p>
-            <a id="employeeSummarySheetLink" href="#" target="_blank" rel="noopener noreferrer" style="pointer-events:none;opacity:.55;">Chưa thiết lập link bảng tổng hợp</a>
+            <strong>📘 Hướng dẫn quản trị Fanpage</strong>
+            <p>Tài liệu trình chiếu hướng dẫn quản trị Fanpage.</p>
+            <a href="https://docs.google.com/presentation/d/1Z1RuURjjEvQv_dsh9bgSDcIs7TX2kRvH/edit?usp=sharing&amp;ouid=105536665287936725823&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">Mở tài liệu hướng dẫn ↗</a>
           </div>
           <div class="link-card">
-            <strong>📘 Hướng dẫn quản trị Fanpage + TikTok</strong>
-            <p>Tài liệu trình chiếu hướng dẫn quản trị kênh chi nhánh.</p>
-            <a href="Hướng dẫn quản trị fanpage + tiktok.pptx" target="_blank" rel="noopener">Mở tài liệu PowerPoint ↗</a>
+            <strong>📄 Mẫu chân trang</strong>
+            <p>Mẫu footer, hashtag dùng khi đăng bài.</p>
+            <a href="https://docs.google.com/document/d/16Res5-HnagQFMLkjrHkdTJu_mkuh3rr4/edit?usp=sharing&amp;ouid=105536665287936725823&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">Mở mẫu chân trang ↗</a>
           </div>
           <div class="link-card">
-            <strong>📄 Chân trang mẫu Fanpage & TikTok</strong>
-            <p>Mẫu footer, hashtag và checklist trước khi đăng bài.</p>
-            <a href="chan-trang-mau-fanpage-tiktok.docx" target="_blank" rel="noopener">Mở tài liệu Word ↗</a>
-          </div>
-          <div class="link-card">
-            <strong>📋 100 câu hỏi khách hàng — TikTok</strong>
-            <p>Bảng chọn câu hỏi để quay video, hướng dẫn quay và cột dán link video đã đăng.</p>
-            <a href="100 câu hỏi khách hàng - tiktok.xlsx" target="_blank" rel="noopener">Mở bảng Excel ↗</a>
-          </div>
-          <div class="link-card">
-            <strong>✍️ Công cụ / mẫu Facebook Caption Hoàng Long</strong>
-            <p>Tệp hướng dẫn mẫu caption được cung cấp kèm theo.</p>
-            <a href="facebook-caption-hoanglong.skill" target="_blank" rel="noopener">Mở / tải tệp hướng dẫn ↗</a>
+            <strong>🎬 List nội dung TikTok</strong>
+            <p>Danh sách nội dung để chọn quay video TikTok.</p>
+            <a href="https://docs.google.com/spreadsheets/d/1qvH-Agq_sFSx1P9JXEjJQmTdUczkRq1Y/edit?usp=sharing&amp;ouid=105536665287936725823&amp;rtpof=true&amp;sd=true" target="_blank" rel="noopener noreferrer">Mở list nội dung TikTok ↗</a>
           </div>
         </div>
       </div>
@@ -534,82 +545,91 @@
       document.getElementById(panelId).classList.add("active");
       button.classList.add("active");
       if (panelId === "employeePanel") renderEmployeeTasks();
+      if (panelId === "dataPanel") renderData();
     }
 
-    const GOOGLE_SCRIPT_URL_KEY = "employee_google_script_url";
-    const GOOGLE_SHEET_URL_KEY = "employee_google_sheet_url";
-
-    function loadGoogleSyncConfig() {
-      const endpoint = localStorage.getItem(GOOGLE_SCRIPT_URL_KEY) || "";
-      const sheetUrl = localStorage.getItem(GOOGLE_SHEET_URL_KEY) || "";
-      const endpointInput = document.getElementById("googleScriptUrl");
-      const sheetInput = document.getElementById("googleSheetUrl");
-      if (endpointInput) endpointInput.value = endpoint;
-      if (sheetInput) sheetInput.value = sheetUrl;
-      const link = document.getElementById("employeeSummarySheetLink");
-      if (link) {
-        if (sheetUrl) {
-          link.href = sheetUrl;
-          link.textContent = "Mở bảng Tổng hợp công việc nhân viên ↗";
-          link.style.pointerEvents = "auto";
-          link.style.opacity = "1";
-        } else {
-          link.href = "#";
-          link.textContent = "Chưa thiết lập link bảng tổng hợp";
-          link.style.pointerEvents = "none";
-          link.style.opacity = ".55";
-        }
-      }
-      const status = document.getElementById("googleSyncStatus");
-      if (status) status.textContent = endpoint ? "Đã lưu URL đồng bộ. Các cập nhật mới sẽ được gửi lên Google Sheets." : "Chưa cấu hình đồng bộ Google Sheets.";
-    }
-
-    function saveGoogleSyncConfig() {
-      const endpoint = (document.getElementById("googleScriptUrl").value || "").trim();
-      const sheetUrl = (document.getElementById("googleSheetUrl").value || "").trim();
-      if (endpoint && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(endpoint)) {
-        alert("URL Web App chưa đúng định dạng. Hãy dùng đường dẫn kết thúc bằng /exec.");
-        return;
-      }
-      if (sheetUrl && !/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(sheetUrl)) {
-        alert("Link Google Sheets chưa đúng định dạng.");
-        return;
-      }
-      localStorage.setItem(GOOGLE_SCRIPT_URL_KEY, endpoint);
-      localStorage.setItem(GOOGLE_SHEET_URL_KEY, sheetUrl);
-      loadGoogleSyncConfig();
-      alert("Đã lưu cấu hình đồng bộ trên trình duyệt này.");
-    }
-
-    function syncEmployeeRecord(task, itemState) {
-      const endpoint = localStorage.getItem(GOOGLE_SCRIPT_URL_KEY) || "";
-      const status = document.getElementById("googleSyncStatus");
-      if (!endpoint) {
-        if (status) status.textContent = "Đã lưu trên máy này; chưa gửi lên Google Sheets vì chưa cấu hình URL Web App.";
-        return;
-      }
-      const payload = {
-        date: document.getElementById("employeeDate").value || new Date().toISOString().slice(0,10),
-        time: task.time,
-        taskId: task.id,
-        task: task.title,
-        employee: itemState.name || document.getElementById("employeeDefaultName").value || "",
-        done: !!itemState.done,
-        note: itemState.note || "",
-        updatedAt: new Date().toISOString(),
-        source: "Checklist nhân viên Hoàng Long"
-      };
-      if (status) status.textContent = "Đang gửi cập nhật lên Google Sheets...";
-      fetch(endpoint, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      }).then(() => {
-        if (status) status.textContent = "Đã gửi cập nhật. Nếu cần kiểm tra, mở bảng Tổng hợp công việc nhân viên.";
-      }).catch(() => {
-        if (status) status.textContent = "Chưa gửi được dữ liệu. Kiểm tra kết nối mạng và URL Web App.";
+    // ===== Dữ liệu thời gian thực (shared db) =====
+    let rtRows = [];
+    const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function setLive(on, text) {
+      ["rtStatus", "dataLive"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const dot = id === "dataLive" ? el : el.querySelector(".live-dot");
+        if (dot) dot.classList.toggle("on", on);
       });
+      const t = document.getElementById("dataLiveText"); if (t) t.textContent = text;
+      const r = document.getElementById("rtStatus");
+      if (r) r.lastChild.textContent = text;
+    }
+    // ===== CẤU HÌNH: dán URL Firebase Realtime Database của bạn vào đây =====
+    const FIREBASE_URL = "https://data-4f9ce-default-rtdb.asia-southeast1.firebasedatabase.app";
+    // =========================================================================
+    const rtMap = {};
+    function applyRt(path, data) {
+      const p = path.split("/").filter(Boolean);
+      if (p.length === 0) { Object.keys(rtMap).forEach(k => delete rtMap[k]); if (data) Object.assign(rtMap, data); }
+      else if (p.length === 1) { if (data == null) delete rtMap[p[0]]; else rtMap[p[0]] = data; }
+      else { rtMap[p[0]] = rtMap[p[0]] || {}; rtMap[p[0]][p[1]] = data; }
+    }
+    function refreshRt() {
+      rtRows = Object.values(rtMap).filter(r => r && typeof r === "object")
+        .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      setLive(true, "Đang đồng bộ thời gian thực • " + rtRows.length + " bản ghi");
+      renderData();
+    }
+    function initRealtime() {
+      if (!FIREBASE_URL || FIREBASE_URL.includes("TEN-DU-AN")) {
+        setLive(false, "Chưa cấu hình Firebase (xem hướng dẫn) — dữ liệu chỉ lưu trên máy này.");
+        return;
+      }
+      const es = new EventSource(FIREBASE_URL.replace(/\/$/, "") + "/completions.json");
+      es.addEventListener("put", e => { const m = JSON.parse(e.data); applyRt(m.path, m.data); refreshRt(); });
+      es.addEventListener("patch", e => {
+        const m = JSON.parse(e.data);
+        Object.keys(m.data || {}).forEach(k => applyRt((m.path === "/" ? "" : m.path) + "/" + k, m.data[k]));
+        refreshRt();
+      });
+      es.onopen = () => setLive(true, "Đã kết nối thời gian thực");
+      es.onerror = () => setLive(false, "Mất kết nối, đang tự thử lại...");
+      es.addEventListener("auth_revoked", () => setLive(false, "Phiên hết hạn, hãy tải lại trang."));
+    }
+    function syncEmployeeRecord(task, itemState) {
+      if (!FIREBASE_URL || FIREBASE_URL.includes("TEN-DU-AN")) return;
+      const date = document.getElementById("employeeDate").value || new Date().toISOString().slice(0,10);
+      const now = new Date().toISOString();
+      const rec = {
+        date, taskId: task.id, time: task.time, task: task.title,
+        employee: itemState.name || document.getElementById("employeeDefaultName").value || "",
+        done: !!itemState.done, note: itemState.note || "", updatedAt: now,
+        doneAt: itemState.done ? now : ""
+      };
+      fetch(FIREBASE_URL.replace(/\/$/, "") + "/completions/" + date + "_" + task.id + ".json", {
+        method: "PUT", body: JSON.stringify(rec)
+      }).then(r => { if (!r.ok) setLive(false, "Không lưu được (kiểm tra Rules của Firebase)."); })
+        .catch(() => setLive(false, "Không lưu được, kiểm tra mạng."));
+    }
+    function renderData() {
+      const body = document.getElementById("dataRows"); if (!body) return;
+      const date = document.getElementById("dataDate").value;
+      const all = document.getElementById("dataAllDays").checked;
+      const empSel = document.getElementById("dataEmp");
+      const names = [...new Set(rtRows.map(r => r.employee).filter(Boolean))].sort();
+      const cur = empSel.value;
+      empSel.innerHTML = '<option value="">Tất cả</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      empSel.value = names.includes(cur) ? cur : "";
+      const emp = empSel.value;
+      const rows = rtRows.filter(r => (all || r.date === date) && (!emp || r.employee === emp));
+      const done = rows.filter(r => r.done);
+      const by = {};
+      done.forEach(r => { const n = r.employee || "(chưa nhập tên)"; by[n] = (by[n] || 0) + 1; });
+      let stats = `<div class="stat-card"><b>${done.length}/${rows.length}</b><span>Đầu việc hoàn thành</span></div>`;
+      Object.keys(by).sort().forEach(n => { stats += `<div class="stat-card"><b>${by[n]}</b><span>${esc(n)}</span></div>`; });
+      document.getElementById("dataStats").innerHTML = stats;
+      body.innerHTML = rows.length ? rows.map(r => {
+        const t = r.updatedAt ? new Date(r.updatedAt).toLocaleString("vi-VN", {hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}) : "";
+        return `<tr><td class="time-cell">${esc(t)}</td><td>${esc(r.date)}</td><td>${esc(r.task)}<div class="muted-hint">${esc(r.time)}</div></td><td>${esc(r.employee) || "—"}</td><td>${r.done ? '<span class="badge-done">✔ Hoàn thành</span>' : '<span class="badge-undone">Chưa xong</span>'}</td><td>${esc(r.note)}</td></tr>`;
+      }).join("") : '<tr><td colspan="6" class="muted-hint">Chưa có dữ liệu cho bộ lọc này.</td></tr>';
     }
 
     function employeeDateKey() {
@@ -848,7 +868,9 @@
     }
 
     document.getElementById("employeeDate").value = new Date().toISOString().slice(0,10);
-    loadGoogleSyncConfig();
+    document.getElementById("dataDate").value = new Date().toISOString().slice(0,10);
+    ["dataDate","dataEmp","dataAllDays"].forEach(id => document.getElementById(id).addEventListener("change", renderData));
+    initRealtime();
     document.getElementById("employeeDate").addEventListener("change", renderEmployeeTasks);
     document.getElementById("employeeDefaultName").addEventListener("change", renderEmployeeTasks);
     render();
